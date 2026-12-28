@@ -1,5 +1,8 @@
 /* 21 LEDs por metade, dados no D0 (P0.08). O D1 (P0.06), que o ZMK usa por omissão para os
- * LEDs, é aqui o CS do nice!view. */
+ * LEDs do Corne, é aqui o CS do nice!view.
+ *
+ * É incluído no corne.keymap e não num corne.overlay: o ZMK aplica o overlay do shield Corne
+ * (P0.06, 10 LEDs) depois do nosso e só o keymap vem no fim. */
 #include <dt-bindings/led/led.h>
 
 &pinctrl {
