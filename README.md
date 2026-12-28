@@ -15,7 +15,7 @@ em 3D (do [mikefive](https://github.com/mikeholscher/zmk-config-mikefive)) ou co
 - Roteada nas duas camadas, com plano de GND.
 - **DRC do KiCad 10: 0 violações e 0 ligações em falta.**
 - Gerbers e furação prontos em [`corne-pg1316s-gerbers.zip`](corne-pg1316s-gerbers.zip).
-- **Ainda não foi fabricada nem testada.** Há footprints de PG1316S já fabricados com os contactos em sítios diferentes: x = ±2,5 mm (ficha técnica, [mikefive](https://github.com/mikeholscher/zmk-config-mikefive), [ULK](https://github.com/Goga64/ULK)) e x = −0,5 / +1,7 mm ([Delta Omega](https://github.com/unspecworks/delta-omega) rev4). Os terminais do switch são largos o suficiente para os dois. Mesmo assim, confirma com um switch físico (por exemplo, numa impressão 1:1) antes de encomendar.
+- **Ainda não foi fabricada nem testada.** Há footprints de PG1316S já fabricados com os contactos em sítios diferentes: x = ±2,5 mm (ficha técnica, [mikefive](https://github.com/mikeholscher/zmk-config-mikefive), [ULK](https://github.com/Goga64/ULK)) e x = −0,5 / +1,7 mm ([Delta Omega](https://github.com/unspecworks/delta-omega) rev4). Os terminais do switch são largos o suficiente para os dois. Mesmo assim, confirma com peças reais antes de encomendar: imprime a 100 % o [`teste-encaixe-1-1.pdf`](teste-encaixe-1-1.pdf), que tem as duas faces em tamanho real e a lista do que testar.
 - **v0.6:** revisão independente feita pelo Codex, a partir das fichas técnicas. Os LEDs passaram a ser WS2812B-2020-**V6** ligados à bateria, em vez do VCC do nice!nano: na v0.5 o ZMK apagava o nice!view ao desligar os LEDs. As pistas da bateria têm 0,5 mm e não há cobre debaixo da ponta do controlador (antena). **Usa os gerbers da v0.6**, não os da v0.5.
 - **v0.5:** o XIAO deu lugar a um Pro Micro nRF52840 (nice!nano v2 ou clone) com a pinagem do Corne do ZMK, e há furos para um nice!view por cima dele. Os LEDs são desligados por software (VCC do nice!nano), por isso o interruptor RGB1 saiu. Foi acrescentado um botão de reset.
 - **v0.4:** um LED RGB WS2812B-2020 por tecla, na cavidade debaixo do switch. Os díodos passaram para o intervalo entre colunas, na face de baixo.
@@ -111,6 +111,7 @@ Este repositório também serve de zmk-config (ZMK v0.3): o GitHub compila o fir
 python gerar_pcb.py caminho/para/dust/pcbs/dust.kicad_pcb
 "%LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe" finalizar_pcb.py caminho/para/freerouting-2.5.0.jar
 python mockup.py
+"%LOCALAPPDATA%\Programs\KiCad\10.0\bin\python.exe" teste_encaixe.py
 ```
 Precisas do `shapely` (pip), do KiCad 10, do Freerouting 2.5 e do Java 25.
 
