@@ -2,7 +2,7 @@ name: Firmware ZMK
 
 on:
   push:
-    paths: ["zmk/**", ".github/workflows/zmk.yml"]
+    paths: ["config/**", "build.yaml", ".github/workflows/zmk.yml"]
   workflow_dispatch:
 
 permissions:
@@ -11,6 +11,3 @@ permissions:
 jobs:
   build:
     uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3
-    with:
-      build_matrix_path: zmk/build.yaml
-      config_path: zmk/config
