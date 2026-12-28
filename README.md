@@ -16,7 +16,8 @@ em 3D (do [mikefive](https://github.com/mikeholscher/zmk-config-mikefive)) ou co
 - **DRC do KiCad 10: 0 violações e 0 ligações em falta.**
 - Gerbers e furação prontos em [`corne-pg1316s-gerbers.zip`](corne-pg1316s-gerbers.zip).
 - **Ainda não foi fabricada nem testada.** Há footprints de PG1316S já fabricados com os contactos em sítios diferentes: x = ±2,5 mm (ficha técnica, [mikefive](https://github.com/mikeholscher/zmk-config-mikefive), [ULK](https://github.com/Goga64/ULK)) e x = −0,5 / +1,7 mm ([Delta Omega](https://github.com/unspecworks/delta-omega) rev4). Os terminais do switch são largos o suficiente para os dois. Mesmo assim, confirma com um switch físico (por exemplo, numa impressão 1:1) antes de encomendar.
-- **v0.5:** o XIAO deu lugar a um Pro Micro nRF52840 (nice!nano v2 ou clone) com a pinagem do Corne do ZMK, e há furos para um nice!view por cima dele. Os LEDs são desligados por software (VCC do nice!nano), por isso o interruptor RGB1 saiu. Foi acrescentado um botão de reset. Usa os gerbers da v0.5.
+- **v0.6:** revisão independente feita pelo Codex, a partir das fichas técnicas. Os LEDs passaram a ser WS2812B-2020-**V6** ligados à bateria, em vez do VCC do nice!nano: na v0.5 o ZMK apagava o nice!view ao desligar os LEDs. As pistas da bateria têm 0,5 mm e não há cobre debaixo da ponta do controlador (antena). **Usa os gerbers da v0.6**, não os da v0.5.
+- **v0.5:** o XIAO deu lugar a um Pro Micro nRF52840 (nice!nano v2 ou clone) com a pinagem do Corne do ZMK, e há furos para um nice!view por cima dele. Os LEDs são desligados por software (VCC do nice!nano), por isso o interruptor RGB1 saiu. Foi acrescentado um botão de reset.
 - **v0.4:** um LED RGB WS2812B-2020 por tecla, na cavidade debaixo do switch. Os díodos passaram para o intervalo entre colunas, na face de baixo.
 - **v0.3:** os pads de contacto são largos e cobrem as duas posições testadas: o pad 1 vai de −3,275 a −0,025 mm e o pad 2 de +0,925 a +3,275 mm, como no footprint reversível do mikefive. No verso ficam espelhados.
 
@@ -24,15 +25,15 @@ em 3D (do [mikefive](https://github.com/mikeholscher/zmk-config-mikefive)) ou co
 | Qtd. | Peça |
 |---|---|
 | 21 | Kailh PG1316S (SMD) |
-| 21 | LED RGB WS2812B-2020 (2 × 2 mm) |
+| 21 | LED RGB **WS2812B-2020-V6** (2,2 × 2 mm, LCSC C52917434). Tem de ser a V6: a versão antiga precisa de 3,7 V e gasta corrente mesmo apagada |
 | 21 | Díodo 1N4148W, SOD-123 |
-| 1 | Pro Micro nRF52840: nice!nano v2 ou clone compatível (ex.: SuperMini nRF52840) com corte de VCC no P0.13 |
+| 1 | Pro Micro nRF52840: nice!nano v2 ou clone compatível (ex.: SuperMini nRF52840) |
 | 1 | nice!view (ecrã de 1,08", 36 × 14 mm), com o conector e os pinos que trazem |
 | 2 | Barras de 12 pinos fêmea + pinos macho baixos (para o controlador) |
-| 1 | Interruptor SPDT (o mesmo do dust) |
+| 1 | Interruptor SPDT HRO K3-1296S-E1 (LCSC C128955, o mesmo do dust; máx. 300 mA) |
 | 1 | Botão Omron B3U-1000P (reset) |
 | 1 | Conector JST-XH 2,50 mm, vertical, 2 pinos |
-| 1 | Bateria LiPo com ficha JST-XH (quanto maior, melhor, por causa dos LEDs) |
+| 1 | Bateria LiPo de 3,7 V com proteção e ficha JST-XH. A nice!nano recomenda no máximo 2000 mAh; por causa dos LEDs, convém ter 500 mAh ou mais. Num clone, confirma a corrente de carga dele |
 | 21 | Keycaps: Kailh PG1316 1U transparentes (16 × 16 mm, ex.: Modulo "Clear") para se ver a luz, ou as impressas de [`keycaps/`](keycaps/) |
 | 4+ | Pés de borracha com 1,5 mm ou mais (os díodos ficam por baixo) |
 
@@ -56,7 +57,7 @@ em 3D (do [mikefive](https://github.com/mikeholscher/zmk-config-mikefive)) ou co
 ## Bateria
 - **J1**: JST-XH 2,50 mm vertical, de furos passantes. O pino 1 é o BAT+ e o pino 2 o BAT−.
 - **H1**: furo de 3,2 mm para passar os fios da bateria, que fica por baixo da placa.
-- **PWR1**: interruptor no BAT−.
+- **PWR1**: interruptor no BAT−. Para carregar a bateria tem de estar ligado.
 - O BAT+ liga ao pino RAW do nice!nano v2, que é a entrada da bateria (e passa pelo carregador dele).
 - Atenção à altura: o JST-XH vertical tem cerca de 7 mm, muito mais do que o resto do teclado.
 
@@ -73,10 +74,10 @@ Iguais aos do Corne do ZMK, por isso servem os shields `corne_left`/`corne_right
 
 | Pino | Função | Pino | Função |
 |---|---|---|---|
-| D1 (P0.06) | nice!view CS | RAW | BAT+ (via J1) |
+| D1 (P0.06) | nice!view CS | RAW | BAT+ (J1 e LEDs) |
 | D0 (P0.08) | dados dos LEDs RGB | GND | GND |
 | GND | GND | RST | botão de reset |
-| GND | GND | VCC | 3,3 V comutado (LEDs e nice!view) |
+| GND | GND | VCC | 3,3 V (só o nice!view) |
 | D2 (P0.17) | nice!view MOSI | D21 | c0 (mindinho externo) |
 | D3 (P0.20) | nice!view SCK | D20 | c1 (mindinho) |
 | D4 | r3 (fila de cima) | D19 | c2 (anelar) |
@@ -90,67 +91,21 @@ Iguais aos do Corne do ZMK, por isso servem os shields `corne_left`/`corne_right
 - Os polegares usam as colunas c3, c4 e c5 da linha r0 (`RC(3,3)`, `RC(3,4)`, `RC(3,5)`).
 
 ## LEDs RGB
-- **L1–L21**: WS2812B-2020, um por tecla, em cadeia: D0 → polegares (de dentro para fora) → colunas em serpentina, da interna (c5) para a externa (c0).
-- Alimentados pelo **VCC do nice!nano** (3,3 V), que o ZMK corta quando os LEDs estão desligados ou o teclado em repouso (`ext-power`, P0.13). Os LEDs gastam corrente mesmo apagados, por isso este corte é importante.
-- 3,3 V está abaixo dos 3,7 V da ficha técnica dos WS2812B-2020. É como muitos Corne sem fios com nice!nano funcionam, mas o azul e o branco podem ficar um pouco mais fracos.
-- **Limita o brilho no firmware.** O VCC do nice!nano não aguenta os 21 LEDs a branco no máximo.
+- **L1–L21**: WS2812B-2020-V6, um por tecla, em cadeia: D0 → polegares (de dentro para fora) → colunas em serpentina, da interna (c5) para a externa (c0).
+- Alimentados **diretamente pela bateria** (RAW, 3,3 a 4,2 V). A V6 aceita 3,3 a 5,3 V, lê os dados a 3,3 V do nice!nano e gasta no máximo 1 µA parada, por isso não precisa de corte de corrente. Com a bateria quase vazia (abaixo de 3,3 V) os LEDs podem falhar.
+- **Mantém o limite de brilho de 15 %** no firmware. Branco nos 21 LEDs dá cerca de 113 mA em média, mas em impulsos que no pior caso equivalem a 293 mA, e o interruptor PWR1 aguenta 300 mA.
+- Com o USB ligado, os LEDs gastam parte da corrente do carregador (100 mA por omissão): apaga-os para carregar mais depressa. Não os acendas com o USB ligado e a bateria desligada (ou o PWR1 aberto), porque o carregador fica a alimentá-los sozinho.
+- Usa uma bateria com circuito de proteção: os LEDs não passam pelo regulador do nice!nano.
 
 ## ZMK
-No `build.yaml` do teu zmk-config:
+Este repositório também serve de zmk-config (ZMK v0.3): o GitHub compila o firmware sempre que mudas a configuração, e os ficheiros `.uf2` ficam em **Actions → Firmware ZMK → Artifacts**.
 
-```yaml
-include:
-  - board: nice_nano_v2
-    shield: corne_left nice_view_adapter nice_view
-  - board: nice_nano_v2
-    shield: corne_right nice_view_adapter nice_view
-```
+- `build.yaml`: `nice_nano_v2` com `corne_left`/`corne_right` + `nice_view_adapter` + `nice_view`. (Nas versões mais recentes do ZMK a placa chama-se `nice_nano`.)
+- `config/corne-leds.dtsi`: 21 LEDs no D0 (P0.08). O ZMK usa por omissão o P0.06 (que aqui é o CS do nice!view) e 10 LEDs. Tem de ser incluído no `corne.keymap`: num `corne.overlay` seria ignorado, porque o ZMK aplica depois o overlay dele.
+- `config/corne.conf`: LEDs ligados, brilho limitado e **`CONFIG_ZMK_RGB_UNDERGLOW_EXT_POWER=n`**. Não o mudes: com `y`, desligar os LEDs apaga o ecrã.
+- `config/corne.keymap`: o do Corne do ZMK, com os controlos dos LEDs na terceira camada, na fila do meio da metade esquerda.
+- Os tempos do sinal (4 MHz, `0x70`/`0x40`) são os do exemplo oficial do ZMK. O zero tem o nível baixo mais longo (1,75 µs) do que o da ficha técnica (1 µs); confirma com um LED real antes de soldar todos.
 
-(Nas versões mais recentes do ZMK a placa chama-se `nice_nano` em vez de `nice_nano_v2`.)
-
-Para os LEDs, num `corne.overlay` (ou `corne_left.overlay` e `corne_right.overlay`) na pasta `config`:
-
-```dts
-#include <dt-bindings/led/led.h>
-
-&pinctrl {
-    spi3_default: spi3_default {
-        group1 { psels = <NRF_PSEL(SPIM_MOSI, 0, 8)>; };
-    };
-    spi3_sleep: spi3_sleep {
-        group1 { psels = <NRF_PSEL(SPIM_MOSI, 0, 8)>; low-power-enable; };
-    };
-};
-
-&spi3 {
-    compatible = "nordic,nrf-spim";
-    status = "okay";
-    pinctrl-0 = <&spi3_default>;
-    pinctrl-1 = <&spi3_sleep>;
-    pinctrl-names = "default", "sleep";
-    led_strip: ws2812@0 {
-        compatible = "worldsemi,ws2812-spi";
-        reg = <0>;
-        spi-max-frequency = <4000000>;
-        chain-length = <21>;
-        spi-one-frame = <0x70>;
-        spi-zero-frame = <0x40>;
-        color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
-    };
-};
-
-/ { chosen { zmk,underglow = &led_strip; }; };
-```
-
-No `corne.conf`:
-
-```
-CONFIG_ZMK_RGB_UNDERGLOW=y
-CONFIG_WS2812_STRIP=y
-CONFIG_ZMK_RGB_UNDERGLOW_EXT_POWER=y
-CONFIG_ZMK_RGB_UNDERGLOW_BRT_MAX=40
-CONFIG_ZMK_RGB_UNDERGLOW_AUTO_OFF_IDLE=y
-```
 ## Regenerar
 ```
 python gerar_pcb.py caminho/para/dust/pcbs/dust.kicad_pcb

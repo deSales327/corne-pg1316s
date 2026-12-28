@@ -1,7 +1,7 @@
 """Gera uma PCB reversível no formato Corne (3x6 + 3 polegares) para switches
 ultrafinos Kailh PG1316S. O footprint do switch é desenhado aqui a partir da
 ficha técnica da Kailh (CPG1316S01D02); díodos e interruptor de energia vêm da PCB
-do dust. Cada tecla tem um LED RGB (WS2812B-2020) na cavidade do switch. Controlador
+do dust. Cada tecla tem um LED RGB (WS2812B-2020-V6) na cavidade do switch. Controlador
 Pro Micro nRF52840 (nice!nano v2 ou clone) com a pinagem do Corne do ZMK, e um
 nice!view por cima dele. O conector JST-XH da bateria, o furo para os fios e o botão
 de reset são acrescentados depois por finalizar_pcb.py. Uso:
@@ -42,8 +42,9 @@ DIODE_DX = 8.5
 
 # Pro Micro (vista de cima, USB em cima), pino a pino de cima para baixo. Linhas e colunas
 # como no Corne do ZMK (linhas D4..D7, colunas D21..D14), nice!view como no nice_view_adapter
-# (CS = D1, MOSI = D2, SCK = D3). O RAW do nice!nano v2 é o BAT+ e o VCC (3,3 V) é cortado
-# pelo P0.13, por isso os LEDs ligam-se ao VCC.
+# (CS = D1, MOSI = D2, SCK = D3). O RAW do nice!nano v2 é o BAT+: alimenta os LEDs
+# (WS2812B-2020-V6, 3,3 a 5,3 V, <= 1 uA parados). O VCC (3,3 V) fica só para o nice!view, para
+# o ecrã não se apagar com os LEDs e o regulador do controlador não ter de os alimentar.
 MCU_LEFT = ['nv_cs', 'rgb0', 'GND', 'GND', 'nv_mosi', 'nv_sck', 'r3', 'r2', 'r1', 'r0', '', '']
 MCU_RIGHT = ['BAT', 'GND', 'RST', 'VCC', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5', '', '']
 MCU_LABELS = (['D1', 'D0', 'GND', 'GND', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9'],
@@ -311,7 +312,7 @@ def main(dust_path):
     for n, (c, r) in enumerate(LED_ORDER):
         i, k = next((i, k) for i, k in enumerate(keys, 1) if k['col'] == c and k['row'] == r)
         dx, dy = rot(0, LED_DY, k['a'])
-        pins = {'1': f'rgb{n + 1}', '2': 'GND', '3': f'rgb{n}', '4': 'VCC'}
+        pins = {'1': f'rgb{n + 1}', '2': 'GND', '3': f'rgb{n}', '4': 'BAT'}
         board.place(tpl['led'], k['x'] + dx, k['y'] + dy, k['a'], f'L{i}', lambda pad, old, p=pins: p[pad])
 
     # Bloco de eletrónica, à direita da coluna interna: controlador com o USB na borda de
@@ -372,7 +373,7 @@ def main(dust_path):
     pp[:] = [c for c in pp if not (isinstance(c, list) and c[0] == 'outputdirectory')]
     body = [
         ['general', ['thickness', '1.6']], ['paper', '"A3"'],
-        ['title_block', ['title', '"corne-pg1316s"'], ['rev', '"v0.5"'], ['company', '"baseado no dust (Jason Hazel) e no mikefive (Mike Holscher)"']],
+        ['title_block', ['title', '"corne-pg1316s"'], ['rev', '"v0.6"'], ['company', '"baseado no dust (Jason Hazel) e no mikefive (Mike Holscher)"']],
         find(dust, 'layers')[0], setup,
     ] + [['net', str(i), f'"{n}"'] for i, n in enumerate(board.nets)] + board.footprints + gr
     out = '(kicad_pcb (version 20211014) (generator pcbnew)\n'

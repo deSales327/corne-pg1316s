@@ -5,6 +5,8 @@ Tem de correr com o Python do KiCad (10.x):
 
     "%LOCALAPPDATA%\\Programs\\KiCad\\10.0\\bin\\python.exe" finalizar_pcb.py <freerouting.jar>
 
+Com --acabar em vez do .jar, só repete o DRC e os gerbers de uma placa já roteada.
+
 Lê e reescreve corne-pg1316s.kicad_pcb (gerado por gerar_pcb.py).
 """
 import glob
@@ -28,6 +30,11 @@ CLI = os.path.join(KICAD, 'bin', 'kicad-cli.exe')
 XH_PIN1 = (12.0, -11.0)  # conector rodado 90°: o pino 2 fica 2,5 mm acima
 HOLE = (12.6, -4.5)
 RESET = (13.0, 11.0)
+# Ponta do controlador oposta ao USB, onde fica a antena: sem cobre em nenhuma das faces
+ANTENNA = (-6.4, 11.6, 6.4, 16.6)
+# Corrente da bateria e dos LEDs: pistas mais largas
+POWER_NETS = ('BAT', 'BAT-')
+POWER_TRACK = 0.5
 
 
 def mm(x, y):
@@ -62,6 +69,16 @@ def set_rules(board):
     nc.SetTrackWidth(pcbnew.FromMM(0.25))
     nc.SetViaDiameter(pcbnew.FromMM(0.6))
     nc.SetViaDrill(pcbnew.FromMM(0.3))
+    power = pcbnew.NETCLASS('Power')
+    power.SetClearance(pcbnew.FromMM(0.2))
+    power.SetTrackWidth(pcbnew.FromMM(POWER_TRACK))
+    power.SetViaDiameter(pcbnew.FromMM(0.8))
+    power.SetViaDrill(pcbnew.FromMM(0.4))
+    ds.m_NetSettings.SetNetclass('Power', power)
+    for name in POWER_NETS:
+        net(board, name)
+        ds.m_NetSettings.SetNetclassPatternAssignment(name, 'Power')
+    board.SynchronizeNetsAndNetClasses(True)
     ds.m_CopperEdgeClearance = pcbnew.FromMM(0.2)
     ds.m_HoleClearance = pcbnew.FromMM(0.2)
     ds.m_TrackMinWidth = pcbnew.FromMM(0.127)  # o Freerouting estreita algumas pistas junto aos pads
@@ -87,6 +104,13 @@ def project_rules():
     sev = pro.setdefault('board', {}).setdefault('design_settings', {}).setdefault('rule_severities', {})
     for k in IGNORE:
         sev[k] = 'ignore'
+    # a classe Power também fica no projeto, para quem abrir a placa no KiCad
+    ns = pro.setdefault('net_settings', {})
+    classes = [c for c in ns.get('classes', []) if c['name'] != 'Power']
+    base = next(c for c in classes if c['name'] == 'Default')
+    ns['classes'] = classes + [dict(base, name='Power', priority=0, track_width=POWER_TRACK,
+                                    via_diameter=0.8, via_drill=0.4)]
+    ns['netclass_patterns'] = [{'netclass': 'Power', 'pattern': n} for n in POWER_NETS]
     with open(pro_path, 'w', encoding='utf8') as f:
         json.dump(pro, f, indent=2)
 
@@ -108,6 +132,28 @@ def gnd_zones(board):
             o.Append(x, y)
         board.Add(z)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+
+
+def antenna_keepout(board):
+    mcu = board.FindFootprintByReference('MCU1').GetPosition()
+    x0, y0, x1, y1 = (pcbnew.FromMM(v) for v in ANTENNA)
+    z = pcbnew.ZONE(board)
+    z.SetIsRuleArea(True)
+    z.SetZoneName('antena')
+    layers = pcbnew.LSET()
+    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+        layers.AddLayer(layer)
+    z.SetLayerSet(layers)
+    z.SetDoNotAllowZoneFills(True)
+    z.SetDoNotAllowTracks(True)
+    z.SetDoNotAllowVias(True)
+    z.SetDoNotAllowPads(False)
+    z.SetDoNotAllowFootprints(False)
+    o = z.Outline()
+    o.NewOutline()
+    for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+        o.Append(mcu.x + x, mcu.y + y)
+    board.Add(z)
 
 
 def java():
@@ -144,6 +190,7 @@ def main(jar):
     board = pcbnew.LoadBoard(PCB)
     set_rules(board)
     add_parts(board)
+    antenna_keepout(board)
     pcbnew.SaveBoard(PCB, board)
 
     # ---- autorouting
@@ -163,13 +210,35 @@ def main(jar):
     gnd_zones(board)
     pcbnew.SaveBoard(PCB, board)
     project_rules()
+    finish()
 
-    # ---- DRC
+
+def run_drc():
     report = os.path.join(BUILD, 'drc.json')
     subprocess.run([CLI, 'pcb', 'drc', '--format', 'json', '--units', 'mm',
                     '--all-track-errors', '-o', report, PCB], check=False)
-    drc = json.load(open(report, encoding='utf8'))
-    print_drc(drc)
+    return json.load(open(report, encoding='utf8'))
+
+
+def fix_starved(drc):
+    """Pads de GND com um só braço térmico (pistas à volta): ligação cheia ao plano."""
+    ids = {i['uuid'] for v in drc['violations'] if v['type'] == 'starved_thermal' for i in v['items']}
+    if not ids:
+        return drc
+    board = pcbnew.LoadBoard(PCB)
+    for pad in board.GetPads():
+        if pad.m_Uuid.AsString() in ids:
+            pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+            print('ligação cheia ao GND:', pad.GetParentFootprint().GetReference(), pad.GetNumber())
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    pcbnew.SaveBoard(PCB, board)
+    project_rules()
+    return run_drc()
+
+
+def finish():
+    """DRC e ficheiros de fabrico da placa já roteada."""
+    print_drc(fix_starved(run_drc()))
 
     # ---- gerbers + furação
     gdir = os.path.join(BUILD, 'gerbers')
@@ -197,4 +266,7 @@ def print_drc(drc):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    if sys.argv[1] == '--acabar':  # a placa já está roteada: só DRC e gerbers
+        finish()
+    else:
+        main(sys.argv[1])
